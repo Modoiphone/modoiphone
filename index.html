@@ -1430,7 +1430,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeC
 
 /* ---------- boot ---------- */
 async function loadPublished(){
-  try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),7000);
+  try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),3500);
     let d=null;for(const u of ['/api/store','store.json']){try{const r=await fetch(u,{cache:'no-store',signal:ctl.signal});if(r.ok){const x=await r.json();if(x&&Array.isArray(x.products)&&x.settings){d=x;break}}}catch(e){}}clearTimeout(to);
     if(d&&(+d.version||0)>(+S.version||0))S=d}catch(e){}
   PUB=clone(S);
@@ -1451,8 +1451,11 @@ function setupVercel(){caps.assets={upload:async f=>{const m=await blobClient();
   const r=await m.upload(fileName(f),f,{access:'public',handleUploadUrl:'/api/upload',clientPayload:admCode(),multipart:f.size>8*1024*1024,contentType:f.type||undefined});return {url:r.url}}}}
 async function sha256hex(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function tryAdmCode(code){code=String(code).trim();let h='';try{h=await sha256hex(code)}catch(e){}
-  let ok=false;try{const r=await fetch('/api/check',{method:'POST',headers:{'x-admin-code':code},cache:'no-store'});
-    if(r.status===200)ok=true;else if(r.status===401)ok=false;else if(r.status===503){toast('Falta poner ADMIN_CODE en Vercel (Settings → Environment Variables).');ok=false}else ok=(h===ADM_HASH)}catch(e){ok=(h===ADM_HASH)}
+  const btn=document.querySelector('#admgate button');if(btn){btn.disabled=true;btn.textContent='Comprobando…'}
+  let ok=false,st=0;try{const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);
+    const r=await fetch('/api/check',{method:'POST',headers:{'x-admin-code':code},cache:'no-store',signal:c.signal});clearTimeout(t);st=r.status}catch(e){st=-1}
+  if(st===200)ok=true;else if(st===401)ok=false;else{ok=(h===ADM_HASH);if(ok)toast(st===503?'Entraste, pero falta poner ADMIN_CODE en Vercel: no podrás publicar ni subir fotos.':'Entraste, pero el servidor de la tienda no respondió: no podrás publicar ni subir fotos todavía.')}
+  if(btn){btn.disabled=false;btn.textContent='Entrar'}
   if(ok){try{sessionStorage.setItem('mp_adm',ADM_HASH);sessionStorage.setItem('mp_admc',code)}catch(e){}caps.canEdit=true;caps.checked=true;setupVercel();renderChrome();render();return true}return false}
 async function initCaps(){
   try{const w=window.claude;if(!w||typeof w.use!=='function'){caps.canEdit=admOK();if(caps.canEdit)setupVercel();caps.checked=true;renderChrome();render();return}
