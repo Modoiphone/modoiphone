@@ -1,7 +1,7 @@
 // Da permiso para subir fotos y videos directo a Vercel Blob, solo con el código de admin.
 import { handleUpload } from '@vercel/blob/client';
 
-export default async function handler(request) {
+async function handler(request) {
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: 'bad_json' }, { status: 400 }); }
   try {
@@ -24,3 +24,6 @@ export default async function handler(request) {
     return Response.json({ error: String((e && e.message) || e) }, { status: 400 });
   }
 }
+
+// Vercel usa estas exportaciones (formato estándar de la web).
+export const POST = handler;

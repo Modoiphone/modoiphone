@@ -10,7 +10,7 @@ const authorized = (request) => {
   return want !== '' && (request.headers.get('x-admin-code') || '') === want;
 };
 
-export default async function handler(request) {
+async function handler(request) {
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
       if (request.method === 'GET') return Response.json(null, { headers: { 'cache-control': 'no-store' } });
@@ -53,3 +53,7 @@ export default async function handler(request) {
     return Response.json({ error: String((e && e.message) || e) }, { status: 500 });
   }
 }
+
+// Vercel usa estas exportaciones (formato estándar de la web).
+export const GET = handler;
+export const POST = handler;
