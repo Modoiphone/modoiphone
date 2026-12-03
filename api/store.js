@@ -12,8 +12,12 @@ const authorized = (request) => {
 
 export default async function handler(request) {
   try {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      if (request.method === 'GET') return Response.json(null, { headers: { 'cache-control': 'no-store' } });
+      return Response.json({ error: 'no_blob_store' }, { status: 503 });
+    }
     if (request.method === 'GET') {
-      const { blobs } = await list({ prefix: PREFIX, limit: 1000 });
+      const { blobs } = await list({ prefix: PREFIX, limit: 1000, abortSignal: AbortSignal.timeout(5000) });
       if (!blobs.length) return Response.json(null, { headers: { 'cache-control': 'no-store' } });
       blobs.sort(newestFirst);
       const r = await fetch(blobs[0].url, { cache: 'no-store' });
